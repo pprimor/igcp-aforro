@@ -246,6 +246,18 @@ export function buildIgcpUrl(month: string): string {
   return `${IGCP_NEWS_PREFIX}${slug}`;
 }
 
+/**
+ * URLs to try, in order, for a month's notice: the canonical slug from
+ * {@link buildIgcpUrl}, then the same slug without `de` before the year.
+ * IGCP published 2026-10 as `…-em-outubro-2026`; one irregular slug is
+ * enough to stall the whole backfill, so a 404 on the canonical URL falls
+ * through to the variant before it counts as "not published".
+ */
+export function buildIgcpUrlCandidates(month: string): readonly string[] {
+  const canonical = buildIgcpUrl(month);
+  return [canonical, canonical.replace(/-de-(\d{4})$/, '-$1')];
+}
+
 interface FixtureRate {
   readonly series: SeriesCode;
   readonly month: string;
@@ -397,14 +409,19 @@ async function fetchOneMonth(
   log: Logger,
   fetchImpl: typeof fetch,
 ): Promise<RunResult> {
-  const url = urlOverride ?? buildIgcpUrl(month);
-  log(`[fetch-igcp-base-rates] month=${month} url=${url}`);
-
-  const response = await fetchImpl(url);
-  if (!response.ok) {
+  const candidates = urlOverride ? [urlOverride] : buildIgcpUrlCandidates(month);
+  let url = '';
+  let response: Response | undefined;
+  for (url of candidates) {
+    log(`[fetch-igcp-base-rates] month=${month} url=${url}`);
+    response = await fetchImpl(url);
+    // Only a 404 means "try the next slug"; any other failure is real.
+    if (response.status !== 404) break;
+  }
+  if (!response?.ok) {
     throw new IgcpHttpError(
-      response.status,
-      `IGCP notice fetch failed: HTTP ${response.status} ${response.statusText} (url=${url})`,
+      response?.status ?? 0,
+      `IGCP notice fetch failed: HTTP ${response?.status} ${response?.statusText} (url=${candidates.join(' , ')})`,
     );
   }
   const html = await response.text();
