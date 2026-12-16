@@ -6,6 +6,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   buildIgcpUrl,
+  buildIgcpUrlCandidates,
   findMissingSerieFMonths,
   mergeFixture,
   runFetch,
@@ -51,6 +52,17 @@ describe('buildIgcpUrl', () => {
   it('throws on a malformed month string', () => {
     expect(() => buildIgcpUrl('2026-13')).toThrow(/invalid month/);
     expect(() => buildIgcpUrl('not-a-month')).toThrow(/invalid month/);
+  });
+});
+
+describe('buildIgcpUrlCandidates', () => {
+  it('tries the canonical slug first, then the variant without "de" before the year', () => {
+    // IGCP published 2026-10 as `…-em-outubro-2026` while every other month
+    // uses `…-em-<mes>-de-<ano>`.
+    expect(buildIgcpUrlCandidates('2026-10')).toEqual([
+      buildIgcpUrl('2026-10'),
+      'https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-outubro-2026',
+    ]);
   });
 });
 
@@ -344,16 +356,23 @@ describe('runFetch (msw-mocked HTTP)', () => {
   });
 
   it('throws on a non-2xx upstream response with status text in the message', async () => {
+    const candidates = buildIgcpUrlCandidates('2026-04');
     server.use(
-      http.get(
-        APRIL_2026_URL,
-        () => new HttpResponse('not found', { status: 404, statusText: 'Not Found' }),
+      ...candidates.map((url) =>
+        http.get(
+          url,
+          () => new HttpResponse('not found', { status: 404, statusText: 'Not Found' }),
+        ),
       ),
     );
 
-    await expect(
-      runFetch({ month: '2026-04', monthIsCurrent: false, dryRun: true, quiet: true }, () => {}),
-    ).rejects.toThrow(/HTTP 404 Not Found/);
+    const run = runFetch(
+      { month: '2026-04', monthIsCurrent: false, dryRun: true, quiet: true },
+      () => {},
+    );
+    await expect(run).rejects.toThrow(/HTTP 404 Not Found/);
+    // The message names every slug tried, so a log shows the fallback ran.
+    await expect(run).rejects.toThrow(candidates[1]);
   });
 
   it('propagates IgcpParseError when the upstream HTML lacks a Série F sentence', async () => {
@@ -394,11 +413,18 @@ describe('runFetch (msw-mocked HTTP)', () => {
     const TARGET_URL = buildIgcpUrl(TARGET);
     const NEWS_WILDCARD = TARGET_URL.replace(/[^/]+$/, '*');
 
-    /** Every IGCP notice returns the snapshot, except the given overrides. */
+    /**
+     * Every IGCP notice returns the snapshot, except the given overrides.
+     * An override on a canonical URL also applies to its slug variants, so
+     * "this month is missing" means missing under every slug we try.
+     */
     function mockNotices(overrides: Record<string, number>): void {
+      const variant = (url: string) => url.replace(/-de-(\d{4})$/, '-$1');
       server.use(
-        ...Object.entries(overrides).map(([url, status]) =>
-          http.get(url, () => new HttpResponse('nope', { status, statusText: 'Nope' })),
+        ...Object.entries(overrides).flatMap(([url, status]) =>
+          [url, variant(url)].map((u) =>
+            http.get(u, () => new HttpResponse('nope', { status, statusText: 'Nope' })),
+          ),
         ),
         http.get(NEWS_WILDCARD, () => new HttpResponse(SNAPSHOT_HTML, { status: 200 })),
       );
@@ -420,6 +446,50 @@ describe('runFetch (msw-mocked HTTP)', () => {
       expect(
         logs.some((l) => l.includes(`${TARGET} notice not published yet (HTTP 404); skipping`)),
       ).toBe(true);
+    });
+
+    it('falls back to the slug without "de" when the canonical slug 404s', async () => {
+      const backfill = batchFirstMissingMonth();
+      const [canonical, variant] = buildIgcpUrlCandidates(backfill);
+      const requested: string[] = [];
+      server.use(
+        http.get(canonical, ({ request }) => {
+          requested.push(request.url);
+          return new HttpResponse('nope', { status: 404 });
+        }),
+        http.get(variant, ({ request }) => {
+          requested.push(request.url);
+          return new HttpResponse(SNAPSHOT_HTML, { status: 200 });
+        }),
+        http.get(NEWS_WILDCARD, () => new HttpResponse(SNAPSHOT_HTML, { status: 200 })),
+      );
+
+      const batch = await runFetchBatch(
+        { month: TARGET, monthIsCurrent: true, dryRun: true, quiet: true },
+        () => {},
+      );
+
+      expect(requested).toEqual([canonical, variant]);
+      expect(batch.results.find((r) => r.month === backfill)?.url).toBe(variant);
+    });
+
+    it('does not fall back on a non-404 error for the canonical slug', async () => {
+      const backfill = batchFirstMissingMonth();
+      const [canonical, variant] = buildIgcpUrlCandidates(backfill);
+      let variantHit = false;
+      server.use(
+        http.get(canonical, () => new HttpResponse('nope', { status: 500 })),
+        http.get(variant, () => {
+          variantHit = true;
+          return new HttpResponse(SNAPSHOT_HTML, { status: 200 });
+        }),
+        http.get(NEWS_WILDCARD, () => new HttpResponse(SNAPSHOT_HTML, { status: 200 })),
+      );
+
+      await expect(
+        runFetchBatch({ month: TARGET, monthIsCurrent: true, dryRun: true, quiet: true }, () => {}),
+      ).rejects.toThrow(/HTTP 500/);
+      expect(variantHit).toBe(false);
     });
 
     it('still throws on a 404 for a backfill month (not the current month)', async () => {
