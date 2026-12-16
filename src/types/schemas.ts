@@ -192,11 +192,24 @@ export const rateTableInputSchema = z
     path: ['toMonth'],
   });
 
+/**
+ * Upper bound on cohorts in one portfolio. A monthly subscriber over 40
+ * years has 480, so 1000 leaves headroom for real portfolios while bounding
+ * request size on the public `/v1/portfolio` endpoint (zod
+ * GHSA-mrhx-c7xc-m3w5: validating an oversized constrained array can
+ * exhaust memory).
+ */
+export const MAX_PORTFOLIO_SUBSCRIPTIONS = 1000;
+
 export const simulatePortfolioInputSchema = z
   .object({
     subscriptions: z
       .array(portfolioSubscriptionSchema)
-      .min(1, 'subscriptions must contain at least one entry'),
+      .min(1, 'subscriptions must contain at least one entry')
+      .max(
+        MAX_PORTFOLIO_SUBSCRIPTIONS,
+        `subscriptions must contain at most ${MAX_PORTFOLIO_SUBSCRIPTIONS} entries`,
+      ),
     asOfDate: isoDateSchema.optional(),
     includeSchedule: z.boolean().optional(),
   })

@@ -397,6 +397,7 @@ The library reproduces the IGCP technical sheets for **Certificados de Aforro S�
    - **Série F** — subscriptions on or after `2023-06-01`; units in `[100, 100000]`; matures at `subscriptionDate + 15 years`.
    - **Série E** — subscriptions in `[2017-11-01, 2023-06-01]` (closed to new subscriptions); units in `[100, 250000]`; matures at `subscriptionDate + 10 years`.
    - In all cases `asOfDate` must be on or after `subscriptionDate`. Past maturity, the simulation stops and reports `matured: true`.
+   - A portfolio (`simulatePortfolio`, `POST /v1/portfolio`) takes 1 to 1000 subscriptions.
 
 The Portuguese-language methodology page maps every rule above to the source file that implements it: <https://igcp-aforro.primor.me/methodology/>.
 

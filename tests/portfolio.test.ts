@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { simulate } from '../src/core/calculator.js';
 import { toBig } from '../src/core/money.js';
 import { simulatePortfolio } from '../src/core/portfolio.js';
+import { MAX_PORTFOLIO_SUBSCRIPTIONS, simulatePortfolioInputSchema } from '../src/types/schemas.js';
 import { syntheticEuriborFlat } from './helpers/syntheticEuribor.js';
 
 const LONG_HORIZON_EURIBOR = syntheticEuriborFlat('2015-01-01', '2045-12-31', '2.500');
@@ -147,6 +148,18 @@ describe('simulatePortfolio — validation guards', () => {
   it('rejects empty subscriptions array with canonical message', () => {
     expect(() => simulatePortfolio({ subscriptions: [] })).toThrowError(
       /subscriptions must contain at least one entry/,
+    );
+  });
+
+  it('rejects more than MAX_PORTFOLIO_SUBSCRIPTIONS subscriptions', () => {
+    // Bounds request size on the public /v1/portfolio endpoint (zod
+    // GHSA-mrhx-c7xc-m3w5: oversized constrained arrays can exhaust memory).
+    const cohort = { series: 'F' as const, subscriptionDate: '2024-03-15', units: 100 };
+    const atCap = Array.from({ length: MAX_PORTFOLIO_SUBSCRIPTIONS }, () => cohort);
+
+    expect(simulatePortfolioInputSchema.safeParse({ subscriptions: atCap }).success).toBe(true);
+    expect(() => simulatePortfolio({ subscriptions: [...atCap, cohort] })).toThrowError(
+      new RegExp(`subscriptions must contain at most ${MAX_PORTFOLIO_SUBSCRIPTIONS} entries`),
     );
   });
 
