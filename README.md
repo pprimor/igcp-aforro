@@ -398,6 +398,7 @@ The library reproduces the IGCP technical sheets for **Certificados de Aforro S�
    - **Série E** — subscriptions in `[2017-11-01, 2023-06-01]` (closed to new subscriptions); units in `[100, 250000]`; matures at `subscriptionDate + 10 years`.
    - In all cases `asOfDate` must be on or after `subscriptionDate`. Past maturity, the simulation stops and reports `matured: true`.
    - A portfolio (`simulatePortfolio`, `POST /v1/portfolio`) takes 1 to 1000 subscriptions.
+   - Validation failures carry zod 4 issues (`{ code, path, message, ... }`) in the API's 400 body, MCP tool output and the `safe*` functions' `error`. Match on `code` and `path`, not on `message`: the built-in messages changed wording with the zod 4 upgrade (December 2026), for example "Required" is now "Invalid input: expected string, received undefined", and an unknown series has code `invalid_value` (was `invalid_enum_value`).
 
 The Portuguese-language methodology page maps every rule above to the source file that implements it: <https://igcp-aforro.primor.me/methodology/>.
 

@@ -28,7 +28,16 @@ export const isoDateSchema = z
 
 export const isoMonthSchema = z.string().regex(ISO_MONTH_REGEX, 'Expected month in YYYY-MM format');
 
-export const seriesCodeSchema = z.enum(['A', 'B', 'C', 'D', 'E', 'F']);
+const SERIES_CODES = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+
+// Keeps zod 3's wording, which names the rejected value; zod 4's default doesn't.
+// Non-string input (missing, null, numbers) falls back to zod's own message.
+export const seriesCodeSchema = z.enum(SERIES_CODES, {
+  error: (issue) =>
+    typeof issue.input === 'string'
+      ? `Invalid enum value. Expected ${SERIES_CODES.map((c) => `'${c}'`).join(' | ')}, received '${issue.input}'`
+      : undefined,
+});
 
 /**
  * Adds per-series subscription-window issues to `ctx`. Reads bounds from the
@@ -44,14 +53,14 @@ function refineSubscriptionWindow(
   const metadata = getSeries(series);
   if (subscriptionDate < metadata.subscriptionStartDate) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `subscriptionDate must be on or after ${metadata.subscriptionStartDate} (${metadata.name} subscription start)`,
       path: [...pathPrefix, 'subscriptionDate'],
     });
   }
   if (metadata.subscriptionEndDate && subscriptionDate > metadata.subscriptionEndDate) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `subscriptionDate must be on or before ${metadata.subscriptionEndDate} (${metadata.name} subscriptions closed)`,
       path: [...pathPrefix, 'subscriptionDate'],
     });
@@ -79,14 +88,14 @@ export const simulateInputSchema = z
     const metadata = getSeries(data.series);
     if (data.units < metadata.minUnits) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `units must be >= ${metadata.minUnits}`,
         path: ['units'],
       });
     }
     if (data.units > metadata.maxUnits) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `units must be <= ${metadata.maxUnits.toLocaleString('en-US')}`,
         path: ['units'],
       });
@@ -125,14 +134,14 @@ export const redemptionInputSchema = z
     const metadata = getSeries(data.series);
     if (data.units < metadata.minUnits) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `units must be >= ${metadata.minUnits}`,
         path: ['units'],
       });
     }
     if (data.units > metadata.maxUnits) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `units must be <= ${metadata.maxUnits.toLocaleString('en-US')}`,
         path: ['units'],
       });
@@ -140,7 +149,7 @@ export const redemptionInputSchema = z
     const unitsToRedeem = data.unitsToRedeem ?? data.units;
     if (unitsToRedeem < 1 || unitsToRedeem > data.units) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `unitsToRedeem must be in [1, ${data.units}]`,
         path: ['unitsToRedeem'],
       });
@@ -151,7 +160,7 @@ export const redemptionInputSchema = z
     );
     if (data.redemptionDate < earliestRedemptionDate) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `redemptionDate must be on or after ${earliestRedemptionDate} (${metadata.minimumHoldingMonths}-month minimum holding)`,
         path: ['redemptionDate'],
       });
@@ -160,7 +169,7 @@ export const redemptionInputSchema = z
       const maturityDate = shiftMonths(data.subscriptionDate, metadata.maturityYears * 12);
       if (data.redemptionDate >= maturityDate) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'redemptionDate is on or after maturity; use simulate() for matured payouts',
           path: ['redemptionDate'],
         });
@@ -169,7 +178,7 @@ export const redemptionInputSchema = z
     const remainingUnits = data.units - unitsToRedeem;
     if (remainingUnits !== 0 && remainingUnits < metadata.minUnits) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `remaining balance after partial redemption must be 0 or at least ${metadata.minUnits}`,
         path: ['unitsToRedeem'],
       });
@@ -230,14 +239,14 @@ export const simulatePortfolioInputSchema = z
 
       if (subscription.units < metadata.minUnits) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `units must be >= ${metadata.minUnits}`,
           path: [...itemPath, 'units'],
         });
       }
       if (subscription.units > metadata.maxUnits) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `units must be <= ${metadata.maxUnits.toLocaleString('en-US')}`,
           path: [...itemPath, 'units'],
         });
@@ -245,7 +254,7 @@ export const simulatePortfolioInputSchema = z
 
       if (data.asOfDate && data.asOfDate < subscription.subscriptionDate) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `asOfDate must be on or after subscriptions[${index}].subscriptionDate`,
           path: ['asOfDate'],
         });
@@ -259,7 +268,7 @@ export const simulatePortfolioInputSchema = z
       if (runningUnitsBySeries[subscription.series] > metadata.maxUnits) {
         const totalUnits = runningUnitsBySeries[subscription.series];
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `sum of ${metadata.name} units (${totalUnits}) exceeds the per-Conta-Aforro cap of ${metadata.maxUnits}`,
           path: [...itemPath, 'units'],
         });

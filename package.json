@@ -78,7 +78,7 @@
   "dependencies": {
     "big.js": "^6.2.2",
     "cac": "^6.7.14",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["@biomejs/biome", "esbuild", "msw"]
