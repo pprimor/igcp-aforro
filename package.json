@@ -100,7 +100,7 @@
     "fast-check": "^5.0.1",
     "msw": "^3.0.11",
     "node-html-parser": "^9.0.22",
-    "tsup": "^8.3.5",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.16",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
