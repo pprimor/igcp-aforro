@@ -1,4 +1,5 @@
 import type { IsoDate } from '../types/domain.js';
+import { isCalendarDate } from './dateMath.js';
 
 /**
  * TARGET2 business-day calendar.
@@ -50,11 +51,10 @@ function fromIsoDate(date: IsoDate): Date {
   if (!ISO_DATE_REGEX.test(date)) {
     throw new Error(`Invalid ISO date: "${date}"; expected YYYY-MM-DD`);
   }
-  const parsed = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) {
+  if (!isCalendarDate(date)) {
     throw new Error(`Invalid calendar date: "${date}"`);
   }
-  return parsed;
+  return new Date(`${date}T00:00:00Z`);
 }
 
 /**

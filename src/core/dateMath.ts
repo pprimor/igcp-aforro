@@ -22,6 +22,30 @@ export function pad2(n: number): string {
 }
 
 /** Today's date in UTC, formatted as `YYYY-MM-DD`. */
+/**
+ * True when `YYYY-MM-DD` names a real day. `Date.parse` and `new Date()` roll
+ * impossible days over (2024-02-30 becomes 2024-03-01) instead of failing, so
+ * this rebuilds the date from its parts and checks nothing moved.
+ */
+export function isCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day); // Date.UTC maps years 0-99 to 1900-1999
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** True when `YYYY-MM` names a real month (01 to 12). */
+export function isCalendarMonth(value: string): boolean {
+  const match = /^\d{4}-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const month = Number(match[1]);
+  return month >= 1 && month <= 12;
+}
+
 export function todayIsoUtc(): IsoDate {
   const now = new Date();
   return `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}`;
