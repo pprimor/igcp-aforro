@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -7,18 +7,22 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "dist",
-      "node_modules",
-      "coverage",
-      "raw",
-      ".remember",
-      "src/data/euribor3m.json",
-      "src/data/euribor12m.json",
-      "src/data/_meta.json",
-      "tests/fixtures/**",
-      "docs/.astro",
-      "docs/dist"
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/coverage",
+      "!**/raw",
+      "!**/.remember",
+      "!**/src/data/euribor3m.json",
+      "!**/src/data/euribor12m.json",
+      "!**/src/data/_meta.json",
+      "!**/tests/fixtures",
+      "!**/docs/.astro",
+      "!**/docs/dist",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml"
     ]
   },
   "formatter": {
@@ -28,13 +32,17 @@
     "lineWidth": 100,
     "lineEnding": "lf"
   },
-  "organizeImports": {
-    "enabled": false
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
   },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "style": {
         "noNonNullAssertion": "warn",
         "useImportType": "error",

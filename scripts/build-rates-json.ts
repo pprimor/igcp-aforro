@@ -206,6 +206,7 @@ async function readEuriborMetaBlocks(): Promise<{
   const b = euribor12mSourceMeta.latestObservation;
   let latestObservation: IsoDate | null = null;
   if (a !== null && a !== undefined && b !== null && b !== undefined) {
+    // biome-ignore lint/complexity/useMathMinMax: compares ISO date strings; Math.min/max would give NaN
     latestObservation = a < b ? a : b;
   } else {
     latestObservation = a ?? b ?? null;
