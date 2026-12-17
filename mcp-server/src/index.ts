@@ -19,7 +19,7 @@ import { listSeries, type SafeResult } from 'igcp-aforro';
 const TOOL_NOTICE =
   'Not affiliated with IGCP. Calculator-quality estimates only — not financial or tax advice. Verify against official IGCP statements.';
 
-const jsonInput = z.record(z.unknown()).optional();
+const jsonInput = z.record(z.string(), z.unknown()).optional();
 
 function toolText(result: SafeResult<unknown>): { content: [{ type: 'text'; text: string }] } {
   return {
