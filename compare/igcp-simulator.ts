@@ -202,7 +202,7 @@ function monthIndexFromDate(date: string): number {
  * shape stays identical to the browser's, which insulates the comparison
  * from any future server-side coupling between the two date fields.
  */
-function igcpAsOfMonth(subscriptionMonth: string, today: string): string {
+function igcpAsOfMonth(_subscriptionMonth: string, today: string): string {
   const subscriptionDay = 1;
   const [todayYear, todayMonthStr, todayDayStr] = today.split('-');
   const todayDay = Number(todayDayStr);

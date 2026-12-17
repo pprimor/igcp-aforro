@@ -66,6 +66,7 @@ function maxAsOfAmong(inputs: readonly SimulateInput[]): IsoDate {
   }
   return inputs.reduce((max, row) => {
     const date = requireAsOfDate(row);
+    // biome-ignore lint/complexity/useMathMinMax: compares ISO date strings; Math.min/max would give NaN
     return date > max ? date : max;
   }, requireAsOfDate(first));
 }
