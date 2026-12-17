@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { simulate } from '../../src/core/calculator.js';
 import { daysBetween, pad2, parseIsoDateParts, shiftMonths } from '../../src/core/dateMath.js';
