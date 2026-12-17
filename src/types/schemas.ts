@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { shiftMonths } from '../core/dateMath.js';
+import { isCalendarDate, isCalendarMonth, shiftMonths } from '../core/dateMath.js';
 import { getSeries } from '../core/series.js';
 import type { SeriesCode } from './domain.js';
 
@@ -22,11 +22,12 @@ const ISO_MONTH_REGEX = /^\d{4}-\d{2}$/;
 export const isoDateSchema = z
   .string()
   .regex(ISO_DATE_REGEX, 'Expected date in YYYY-MM-DD format')
-  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), {
-    message: 'Invalid calendar date',
-  });
+  .refine(isCalendarDate, { message: 'Invalid calendar date' });
 
-export const isoMonthSchema = z.string().regex(ISO_MONTH_REGEX, 'Expected month in YYYY-MM format');
+export const isoMonthSchema = z
+  .string()
+  .regex(ISO_MONTH_REGEX, 'Expected month in YYYY-MM format')
+  .refine(isCalendarMonth, { message: 'Invalid calendar month' });
 
 const SERIES_CODES = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
